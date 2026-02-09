@@ -1,0 +1,145 @@
+import React from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { useEditor } from '../../state/EditorContext';
+import { useCourse } from '../../state/CourseContext';
+import { cn } from '../../lib/utils';
+import { generateHtml } from '../../lib/htmlGenerator';
+import { Save, ArrowLeft, Download, LayoutTemplate, Undo2, Redo2, Trash2, Monitor, Tablet, Smartphone } from 'lucide-react';
+
+export const TopBar: React.FC = () => {
+    const { state, dispatch } = useEditor();
+    const { dispatch: courseDispatch } = useCourse();
+    const navigate = useNavigate();
+    const { topicId } = useParams();
+
+    const handleSaveTopic = () => {
+        if (!topicId) return;
+        const html = generateHtml(state);
+        const layoutJSON = JSON.stringify(state.elements);
+
+        courseDispatch({
+            type: 'UPDATE_TOPIC_CONTENT',
+            payload: { id: topicId, contentHTML: html, layoutJSON }
+        });
+
+        navigate('/course-outline');
+    };
+
+    const handleExportHTML = () => {
+        const html = generateHtml(state);
+        const blob = new Blob([html], { type: 'text/html' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `topic-${topicId}-export.html`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    };
+
+    const handleClear = () => {
+        if (confirm('Are you sure you want to clear the canvas?')) {
+            dispatch({ type: 'CLEAR_CANVAS' });
+        }
+    };
+
+    return (
+        <div className="h-16 bg-white border-b border-gray-200 px-4 flex items-center justify-between z-10 relative">
+            <div className="flex items-center gap-6">
+                <button
+                    onClick={() => navigate('/course-outline')}
+                    className="flex items-center gap-2 text-gray-500 hover:text-blue-600 font-bold text-sm transition-all border-none bg-transparent cursor-pointer active:scale-95 px-2 py-1 rounded-lg hover:bg-blue-50"
+                >
+                    <ArrowLeft size={18} />
+                    Back to Outline
+                </button>
+
+                <div className="flex items-center gap-1 border-l border-gray-200 pl-6">
+                    <button
+                        onClick={() => dispatch({ type: 'UNDO' })}
+                        disabled={state.past.length === 0}
+                        className="p-2 text-gray-500 hover:bg-gray-100 rounded disabled:opacity-30 disabled:hover:bg-transparent border-none bg-transparent cursor-pointer"
+                        title="Undo"
+                    >
+                        <Undo2 size={18} />
+                    </button>
+                    <button
+                        onClick={() => dispatch({ type: 'REDO' })}
+                        disabled={state.future.length === 0}
+                        className="p-2 text-gray-500 hover:bg-gray-100 rounded disabled:opacity-30 disabled:hover:bg-transparent border-none bg-transparent cursor-pointer"
+                        title="Redo"
+                    >
+                        <Redo2 size={18} />
+                    </button>
+                    <button
+                        onClick={handleClear}
+                        className="p-2 text-red-400 hover:bg-red-50 hover:text-red-500 rounded border-none bg-transparent cursor-pointer"
+                        title="Clear Canvas"
+                    >
+                        <Trash2 size={18} />
+                    </button>
+                </div>
+
+                <div className="flex items-center gap-1 border-l border-gray-200 pl-6 bg-gray-50 rounded-lg p-1">
+                    <button
+                        onClick={() => dispatch({ type: 'SET_PREVIEW_MODE', payload: 'desktop' })}
+                        className={cn(
+                            "p-1.5 rounded-md transition-all border-none bg-transparent cursor-pointer",
+                            state.previewMode === 'desktop' ? "bg-white shadow-sm text-blue-600" : "text-gray-400 hover:text-gray-600"
+                        )}
+                        title="Desktop View"
+                    >
+                        <Monitor size={18} />
+                    </button>
+                    <button
+                        onClick={() => dispatch({ type: 'SET_PREVIEW_MODE', payload: 'tablet' })}
+                        className={cn(
+                            "p-1.5 rounded-md transition-all border-none bg-transparent cursor-pointer",
+                            state.previewMode === 'tablet' ? "bg-white shadow-sm text-blue-600" : "text-gray-400 hover:text-gray-600"
+                        )}
+                        title="Tablet View"
+                    >
+                        <Tablet size={18} />
+                    </button>
+                    <button
+                        onClick={() => dispatch({ type: 'SET_PREVIEW_MODE', payload: 'mobile' })}
+                        className={cn(
+                            "p-1.5 rounded-md transition-all border-none bg-transparent cursor-pointer",
+                            state.previewMode === 'mobile' ? "bg-white shadow-sm text-blue-600" : "text-gray-400 hover:text-gray-600"
+                        )}
+                        title="Mobile View"
+                    >
+                        <Smartphone size={18} />
+                    </button>
+                </div>
+            </div>
+
+            <div className="flex gap-3">
+                <button
+                    onClick={() => dispatch({ type: 'SET_VIEW', payload: 'templates' })}
+                    className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 transition-all active:scale-95 cursor-pointer shadow-sm"
+                >
+                    <LayoutTemplate size={16} />
+                    Templates
+                </button>
+
+                <button
+                    onClick={handleExportHTML}
+                    className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 transition-all shadow-sm active:scale-95 cursor-pointer"
+                >
+                    <Download size={16} />
+                    Topic Export
+                </button>
+
+                <button
+                    onClick={handleSaveTopic}
+                    className="flex items-center gap-2 px-6 py-2 text-sm font-bold text-white bg-blue-600 border-none rounded-xl hover:bg-blue-700 shadow-lg transition-all active:scale-95 cursor-pointer"
+                >
+                    <Save size={16} />
+                    Finish Topic
+                </button>
+            </div>
+        </div>
+    );
+};
