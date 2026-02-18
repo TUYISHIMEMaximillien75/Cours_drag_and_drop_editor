@@ -1,7 +1,7 @@
 import React from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { GripVertical, Edit3, Trash2, CheckCircle2 } from 'lucide-react';
+import { GripVertical, Edit3, Trash2, CheckCircle2, Eye } from 'lucide-react';
 import type { Topic } from '../../state/CourseContext';
 
 interface SortableTopicItemProps {
@@ -9,9 +9,10 @@ interface SortableTopicItemProps {
     index: number;
     onEdit: (id: string) => void;
     onDelete: (id: string) => void;
+    onPreview: (id: string) => void;
 }
 
-export const SortableTopicItem: React.FC<SortableTopicItemProps> = ({ topic, index, onEdit, onDelete }) => {
+export const SortableTopicItem: React.FC<SortableTopicItemProps> = ({ topic, index, onEdit, onDelete, onPreview }) => {
     const {
         attributes,
         listeners,
@@ -62,6 +63,13 @@ export const SortableTopicItem: React.FC<SortableTopicItemProps> = ({ topic, ind
             </div>
 
             <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                <button
+                    onClick={() => onPreview(topic.id)}
+                    className="p-2.5 bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white rounded-xl transition-all shadow-sm border-none cursor-pointer"
+                    title="Preview Topic"
+                >
+                    <Eye size={18} />
+                </button>
                 <button
                     onClick={() => onEdit(topic.id)}
                     className="p-2.5 bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white rounded-xl transition-all shadow-sm border-none cursor-pointer"

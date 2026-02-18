@@ -4,7 +4,8 @@ import { useEditor } from '../../state/EditorContext';
 import { useCourse } from '../../state/CourseContext';
 import { cn } from '../../lib/utils';
 import { generateHtml } from '../../lib/htmlGenerator';
-import { Save, ArrowLeft, Download, LayoutTemplate, Undo2, Redo2, Trash2, Monitor, Tablet, Smartphone } from 'lucide-react';
+import { serializeTopicState } from '../../lib/serialization';
+import { Save, ArrowLeft, LayoutTemplate, Undo2, Redo2, Trash2, Monitor, Tablet, Smartphone, FileJson } from 'lucide-react';
 
 export const TopBar: React.FC = () => {
     const { state, dispatch } = useEditor();
@@ -15,27 +16,23 @@ export const TopBar: React.FC = () => {
     const handleSaveTopic = () => {
         if (!topicId) return;
         const html = generateHtml(state);
-        const layoutJSON = JSON.stringify(state.elements);
+        // New Serialization for NestJS Integration
+        const serialized = serializeTopicState(state.elements, topicId, "Topic Title");
+        const layoutJSON = JSON.stringify({ elements: state.elements });
 
         courseDispatch({
             type: 'UPDATE_TOPIC_CONTENT',
             payload: { id: topicId, contentHTML: html, layoutJSON }
         });
 
+        console.log("Saving Serialized Topic:", serialized);
         navigate('/course-outline');
     };
 
-    const handleExportHTML = () => {
-        const html = generateHtml(state);
-        const blob = new Blob([html], { type: 'text/html' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `topic-${topicId}-export.html`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
+    const handlePrintJSON = () => {
+        const serialized = serializeTopicState(state.elements, topicId || 'temp', "Demo Topic");
+        console.log("Serialized JSON Output:", JSON.stringify(serialized, null, 2));
+        alert("JSON printed to console! Open DevTools to view.");
     };
 
     const handleClear = () => {
@@ -45,7 +42,7 @@ export const TopBar: React.FC = () => {
     };
 
     return (
-        <div className="h-16 bg-white border-b border-gray-200 px-4 flex items-center justify-between z-10 relative">
+        <div className="h-16 bg-white border-b border-gray-200 px-4 flex items-center justify-between z-10 relative shadow-sm">
             <div className="flex items-center gap-6">
                 <button
                     onClick={() => navigate('/course-outline')}
@@ -125,11 +122,11 @@ export const TopBar: React.FC = () => {
                 </button>
 
                 <button
-                    onClick={handleExportHTML}
-                    className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 transition-all shadow-sm active:scale-95 cursor-pointer"
+                    onClick={handlePrintJSON}
+                    className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 transition-all shadow-sm active:scale-95 cursor-pointer"
                 >
-                    <Download size={16} />
-                    Topic Export
+                    <FileJson size={16} />
+                    Print JSON
                 </button>
 
                 <button
@@ -137,7 +134,7 @@ export const TopBar: React.FC = () => {
                     className="flex items-center gap-2 px-6 py-2 text-sm font-bold text-white bg-blue-600 border-none rounded-xl hover:bg-blue-700 shadow-lg transition-all active:scale-95 cursor-pointer"
                 >
                     <Save size={16} />
-                    Finish Topic
+                    Save Course
                 </button>
             </div>
         </div>

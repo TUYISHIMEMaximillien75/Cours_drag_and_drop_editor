@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCourse } from '../../state/CourseContext';
-import { List, Plus, Home, Download } from 'lucide-react';
+import { List, Plus, Home, Download, FileJson } from 'lucide-react';
 import { generateCourseExport } from '../../lib/htmlGenerator';
+import { serializeFullCourse } from '../../lib/serialization';
 import {
     DndContext,
     closestCenter,
@@ -70,6 +71,23 @@ export const CourseOutline: React.FC = () => {
         URL.revokeObjectURL(url);
     };
 
+    const handleSaveJSON = () => {
+        const serialized = serializeFullCourse(state);
+        const json = JSON.stringify(serialized, null, 2);
+        const fileName = (state.metadata.title || 'course-data').toLowerCase().replace(/\s+/g, '-');
+
+        const blob = new Blob([json], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${fileName}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        console.log("Full Course Serialized:", serialized);
+    };
+
     return (
         <div className="min-h-screen bg-gray-50 flex flex-col">
             {/* Header */}
@@ -88,14 +106,23 @@ export const CourseOutline: React.FC = () => {
                     </div>
                 </div>
 
-                <button
-                    onClick={handleExport}
-                    disabled={state.topics.length === 0}
-                    className="flex items-center gap-2 px-6 py-2.5 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 transition-all shadow-lg active:scale-95 disabled:opacity-50 disabled:hover:bg-blue-600 disabled:active:scale-100 border-none cursor-pointer"
-                >
-                    <Download size={18} />
-                    Export Full Course
-                </button>
+                <div className="flex gap-3">
+                    <button
+                        onClick={handleSaveJSON}
+                        className="flex items-center gap-2 px-6 py-2.5 bg-gray-100 text-gray-700 rounded-xl font-bold hover:bg-gray-200 transition-all border-none bg-transparent cursor-pointer active:scale-95"
+                    >
+                        <FileJson size={18} />
+                        Save JSON
+                    </button>
+                    <button
+                        onClick={handleExport}
+                        disabled={state.topics.length === 0}
+                        className="flex items-center gap-2 px-6 py-2.5 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 transition-all shadow-lg active:scale-95 disabled:opacity-50 disabled:hover:bg-blue-600 disabled:active:scale-100 border-none cursor-pointer"
+                    >
+                        <Download size={18} />
+                        Export HTML
+                    </button>
+                </div>
             </header>
 
             <main className="flex-1 p-12 max-w-4xl mx-auto w-full">
@@ -154,6 +181,7 @@ export const CourseOutline: React.FC = () => {
                                             index={index}
                                             onEdit={(id) => navigate(`/editor/${id}`)}
                                             onDelete={(id) => dispatch({ type: 'DELETE_TOPIC', payload: id })}
+                                            onPreview={(id) => navigate(`/preview/${id}`)}
                                         />
                                     ))}
                                 </div>

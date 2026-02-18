@@ -14,7 +14,14 @@ export const editorReducer = (state: EditorState, action: Action): EditorState =
         case 'UPDATE_ELEMENT': {
             const newElements = state.elements.map((el) =>
                 el.id === action.payload.id
-                    ? { ...el, style: { ...el.style, ...action.payload.style }, content: action.payload.content ?? el.content }
+                    ? {
+                        ...el,
+                        style: { ...el.style, ...action.payload.style },
+                        content: action.payload.content ?? el.content,
+                        metadata: action.payload.metadata !== undefined ? { ...el.metadata, ...action.payload.metadata } : el.metadata,
+                        position: action.payload.position ?? el.position,
+                        zIndex: action.payload.zIndex ?? el.zIndex
+                    }
                     : el
             );
             return {
@@ -29,6 +36,17 @@ export const editorReducer = (state: EditorState, action: Action): EditorState =
                 ...state,
                 selectedElementId: action.payload,
             };
+        case 'MOVE_ELEMENT': {
+            const newElements = state.elements.map((el) =>
+                el.id === action.payload.id
+                    ? { ...el, position: { x: action.payload.x, y: action.payload.y } }
+                    : el
+            );
+            return {
+                ...state,
+                elements: newElements,
+            };
+        }
         case 'REORDER_ELEMENTS':
             return {
                 ...state,

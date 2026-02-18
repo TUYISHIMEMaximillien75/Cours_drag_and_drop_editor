@@ -83,7 +83,13 @@ export const generateCourseExport = (course: CourseState) => {
     const { metadata, topics } = course;
 
     const topicContents = topics.map((topic) => {
-        const elements = JSON.parse(topic.layoutJSON || '[]');
+        let elements = [];
+        try {
+            const parsed = JSON.parse(topic.layoutJSON || '{"elements":[]}');
+            elements = parsed.elements || (Array.isArray(parsed) ? parsed : []);
+        } catch (e) {
+            elements = [];
+        }
         return {
             id: topic.id,
             title: topic.title,

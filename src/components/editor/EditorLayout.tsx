@@ -14,7 +14,6 @@ import type {
     DragEndEvent,
     DropAnimation,
 } from '@dnd-kit/core';
-import { arrayMove } from '@dnd-kit/sortable';
 import { Sidebar } from './Sidebar';
 import { Canvas } from './Canvas';
 import { PropertiesPanel } from './PropertiesPanel';
@@ -25,7 +24,7 @@ import { Type, Image, Video, Layout, Star, List } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { TopBar } from './TopBar';
 import { TemplateGallery } from './TemplateGallery';
-import { SortableCanvasItem } from './SortableCanvasItem';
+import { HelpCircle, Layers, FileText, MessageSquare } from 'lucide-react';
 
 const dropAnimation: DropAnimation = {
     sideEffects: defaultDropAnimationSideEffects({
@@ -48,7 +47,8 @@ export const EditorLayout: React.FC = () => {
         const topic = courseState.topics.find(t => t.id === topicId);
         if (topic) {
             try {
-                const elements = JSON.parse(topic.layoutJSON);
+                const parsed = JSON.parse(topic.layoutJSON || '{"elements":[]}');
+                const elements = parsed.elements || (Array.isArray(parsed) ? parsed : []);
                 dispatch({ type: 'LOAD_STATE', payload: { elements } });
             } catch (e) {
                 console.error("Failed to parse topic layout", e);
@@ -97,7 +97,7 @@ export const EditorLayout: React.FC = () => {
     };
 
     const handleDragEnd = (event: DragEndEvent) => {
-        const { active, over } = event;
+        const { active, over, delta } = event;
 
         setActiveSidebarItem(null);
         setActiveCanvasItem(null);
@@ -107,19 +107,42 @@ export const EditorLayout: React.FC = () => {
         // Handle Sidebar Item Drop
         if (active.data.current?.isSidebarItem) {
             const type = active.data.current.type as ElementType;
-            // If dropped over the canvas (droppable container)
             if (over.id === 'canvas-droppable' || state.elements.some(el => el.id === over.id)) {
+
+                // Calculate drop position relative to canvas
+                // dnd-kit gives delta, but we need absolute position within the droppable
+                // We'll use a simplified version: drop at mouse cursor minus canvas offset
+                const canvasElement = document.getElementById('canvas-droppable');
+                let x = 20;
+                let y = 20;
+
+                if (canvasElement) {
+                    const rect = canvasElement.getBoundingClientRect();
+                    // We don't have direct access to mouse event here, but we can approximate 
+                    // or use the transform delta if we know the start point.
+                    // For now, let's use a default or try to get it from the activator
+                    const activatorEvent = event.activatorEvent as MouseEvent;
+                    if (activatorEvent) {
+                        x = activatorEvent.clientX - rect.left + delta.x;
+                        y = activatorEvent.clientY - rect.top + delta.y;
+                    }
+                }
+
+                // Snap to grid
+                x = Math.round(x / 10) * 10;
+                y = Math.round(y / 10) * 10;
 
                 const newElement: EditorElement = {
                     id: generateId(),
                     type,
                     content: type === 'text' ? 'New Text' : '',
+                    position: { x, y },
+                    zIndex: state.elements.length + 1,
                     style: {
-                        padding: type === 'hero' ? '40px' : '10px',
-                        margin: '5px',
-                        backgroundColor: type === 'container' ? '#f9fafb' : 'transparent',
-                        textAlign: type === 'hero' ? 'center' : 'left',
-                        width: '100%',
+                        padding: '10px',
+                        backgroundColor: type === 'comment' ? '#fffbeb' : 'transparent',
+                        width: (type === 'hero' || type === 'video') ? '600px' : '200px',
+                        height: type === 'video' ? '340px' : 'auto',
                     },
                 };
 
@@ -129,49 +152,11 @@ export const EditorLayout: React.FC = () => {
                     newElement.content = 'Item 1,Item 2,Item 3';
                 }
 
-                // If dropped over a specific item, insert it there? For now, just add to end or specific calculation could be done.
-                // But simpliest is just add to list.
-                // If complex sorting index is needed, we need to find the index of over.id
-
-                let newElements = [...state.elements];
-
-                if (over.id !== 'canvas-droppable') {
-                    // Dropped over another item
-                    const overIndex = state.elements.findIndex((el) => el.id === over.id);
-                    newElements.splice(overIndex + 1, 0, newElement);
-                    // This actually requires more complex logic because DragEnd doesn't give "over" index nicely for non-sortable to sortable.
-                    // But let's try just append for now if dropped on canvas, and try to insert if dropped on item.
-                    dispatch({ type: 'ADD_ELEMENT', payload: newElement }); // This reducer just appends. 
-                    // We need a proper INSERT action to be precise, but for now let's use REORDER to fix it?
-
-                    // Actually, let's just append for simplicity in receiving sidebar items, or improve logic.
-                    // Better UX: Insert at the index of `over` item.
-
-                    // We will use a dedicated INSERT_AT action or just manipulate the array and use REORDER
-                    // Let's manually do it here and use REORDER
-                    const finalElements = [...state.elements];
-                    finalElements.splice(overIndex + 1, 0, newElement);
-                    dispatch({ type: 'REORDER_ELEMENTS', payload: finalElements });
-                    dispatch({ type: 'SELECT_ELEMENT', payload: newElement.id });
-                } else {
-                    dispatch({ type: 'ADD_ELEMENT', payload: newElement });
-                }
+                dispatch({ type: 'ADD_ELEMENT', payload: newElement });
+                dispatch({ type: 'SELECT_ELEMENT', payload: newElement.id });
             }
-        }
-
-        // Handle Sortable Item Reorder
-        if (active.id !== over.id && !active.data.current?.isSidebarItem) {
-            const oldIndex = state.elements.findIndex((el) => el.id === active.id);
-            const newIndex = state.elements.findIndex((el) => el.id === over.id);
-
-            if (oldIndex !== -1 && newIndex !== -1) {
-                dispatch({
-                    type: 'REORDER_ELEMENTS',
-                    payload: arrayMove(state.elements, oldIndex, newIndex),
-                });
-            }
-        } else if (active.id === over.id && !active.data.current?.isSidebarItem) {
-            // Select if dropped in same place
+        } else if (active.id && !active.data.current?.isSidebarItem) {
+            // Select item if not dragging from sidebar
             dispatch({ type: 'SELECT_ELEMENT', payload: active.id as string });
         }
     };
@@ -185,6 +170,10 @@ export const EditorLayout: React.FC = () => {
             case 'container': return <Layout size={18} />;
             case 'hero': return <Star size={18} />;
             case 'list': return <List size={18} />;
+            case 'quiz': return <HelpCircle size={18} />;
+            case 'flashcard': return <Layers size={18} />;
+            case 'resource': return <FileText size={18} />;
+            case 'comment': return <MessageSquare size={18} />;
             default: return null;
         }
     }
@@ -221,8 +210,11 @@ export const EditorLayout: React.FC = () => {
                     </div>
                 ) : null}
                 {activeCanvasItem ? (
-                    <div className="opacity-90 scale-[1.02] shadow-2xl rounded-lg overflow-hidden border-2 border-blue-400/50 bg-white cursor-grabbing z-50 pointer-events-none">
-                        <SortableCanvasItem element={activeCanvasItem} />
+                    <div className="opacity-90 scale-[1.02] shadow-2xl rounded-lg overflow-hidden border-2 border-blue-400/50 bg-white cursor-grabbing z-50 pointer-events-none p-4">
+                        <div className="flex items-center gap-2">
+                            {getIcon(activeCanvasItem.type)}
+                            <span className="font-bold">Moving {activeCanvasItem.type}</span>
+                        </div>
                     </div>
                 ) : null}
             </DragOverlay>

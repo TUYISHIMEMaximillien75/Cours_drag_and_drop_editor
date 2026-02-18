@@ -50,7 +50,7 @@ function courseReducer(state: CourseState, action: CourseAction): CourseState {
                 id: Math.random().toString(36).substr(2, 9),
                 title: action.payload.title,
                 contentHTML: '',
-                layoutJSON: '[]',
+                layoutJSON: '{"elements":[]}',
             };
             return {
                 ...state,

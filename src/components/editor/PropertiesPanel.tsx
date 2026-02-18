@@ -1,6 +1,8 @@
 import React from 'react';
 import { useEditor } from '../../state/EditorContext';
-import { X } from 'lucide-react';
+import { X, Sparkles, Plus, Trash2, Clock, FileText, MessageSquare } from 'lucide-react';
+import { cn } from '../../lib/utils';
+import { mockGenerateQuiz } from '../../lib/aiService';
 
 export const PropertiesPanel: React.FC = () => {
 
@@ -172,27 +174,194 @@ export const PropertiesPanel: React.FC = () => {
                     </div>
                 </div>
 
-                <div className="space-y-2">
-                    <label className="text-xs font-semibold text-gray-600">Appearance</label>
-                    <div>
-                        <span className="text-xs text-gray-400 block mb-1">Background Color</span>
-                        <div className="flex gap-2">
-                            <input
-                                type="color"
-                                className="w-10 h-9 border border-gray-300 rounded p-1 cursor-pointer"
-                                value={(selectedElement.style.backgroundColor as string) || '#ffffff'}
-                                onChange={(e) => handleStyleChange('backgroundColor', e.target.value)}
-                            />
-                            <button
-                                onClick={() => handleStyleChange('backgroundColor', 'transparent')}
-                                className="text-xs px-2 py-1 bg-gray-100 rounded hover:bg-gray-200"
-                            >
-                                Transparent
-                            </button>
+                {/* Quiz specialized settings */}
+                {selectedElement.type === 'quiz' && (
+                    <div className="space-y-4 p-4 bg-purple-50 rounded-xl border border-purple-100">
+                        <div className="flex items-center gap-2 text-purple-700 font-bold text-xs uppercase">
+                            <Sparkles size={14} />
+                            <span>AI Generator</span>
+                        </div>
+                        <p className="text-[10px] text-purple-600">Paste content below to generate quiz questions using AI.</p>
+                        <textarea
+                            id="ai-prompt"
+                            className="w-full text-sm border border-purple-200 rounded-lg p-2 h-24 focus:ring-2 focus:ring-purple-500 focus:outline-none bg-white"
+                            placeholder="Paste a paragraph here..."
+                        />
+                        <button
+                            onClick={async () => {
+                                const prompt = (document.getElementById('ai-prompt') as HTMLTextAreaElement).value;
+                                if (!prompt) return alert('Please paste some text first!');
+                                try {
+                                    const result = await mockGenerateQuiz(prompt);
+                                    dispatch({
+                                        type: 'UPDATE_ELEMENT',
+                                        payload: { id: selectedElement.id, metadata: result }
+                                    });
+                                } catch (e) {
+                                    alert('Failed to generate quiz');
+                                }
+                            }}
+                            className="w-full py-2 bg-purple-600 text-white rounded-lg text-xs font-bold hover:bg-purple-700 transition-colors flex items-center justify-center gap-2"
+                        >
+                            <Sparkles size={14} /> Generate with AI
+                        </button>
+                    </div>
+                )}
+
+                {/* Resource specialized settings */}
+                {selectedElement.type === 'resource' && (
+                    <div className="bg-white border-2 border-orange-100 rounded-2xl p-4 shadow-sm space-y-4 animate-in slide-in-from-right-4 duration-300">
+                        <div className="flex items-center gap-2 text-orange-600 font-black text-[10px] uppercase tracking-widest pb-2 border-b border-orange-50">
+                            <FileText size={14} />
+                            <span>Resource Settings</span>
                         </div>
 
+                        <div className="space-y-3">
+                            <div className="space-y-1">
+                                <label className="text-[10px] font-bold text-gray-400 uppercase">Button Label</label>
+                                <input
+                                    type="text"
+                                    value={selectedElement.metadata?.label || ''}
+                                    onChange={(e) => dispatch({
+                                        type: 'UPDATE_ELEMENT',
+                                        payload: { id: selectedElement.id, metadata: { ...selectedElement.metadata, label: e.target.value } }
+                                    })}
+                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 text-sm focus:ring-2 focus:ring-orange-500/20 outline-none"
+                                />
+                            </div>
+                            <div className="space-y-1">
+                                <label className="text-[10px] font-bold text-gray-400 uppercase">File/Link URL</label>
+                                <input
+                                    type="text"
+                                    value={selectedElement.metadata?.url || ''}
+                                    onChange={(e) => dispatch({
+                                        type: 'UPDATE_ELEMENT',
+                                        payload: { id: selectedElement.id, metadata: { ...selectedElement.metadata, url: e.target.value } }
+                                    })}
+                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 text-sm focus:ring-2 focus:ring-orange-500/20 outline-none"
+                                />
+                            </div>
+                            <div className="space-y-1">
+                                <label className="text-[10px] font-bold text-gray-400 uppercase">Display Filename</label>
+                                <input
+                                    type="text"
+                                    value={selectedElement.metadata?.fileName || ''}
+                                    onChange={(e) => dispatch({
+                                        type: 'UPDATE_ELEMENT',
+                                        payload: { id: selectedElement.id, metadata: { ...selectedElement.metadata, fileName: e.target.value } }
+                                    })}
+                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 text-sm focus:ring-2 focus:ring-orange-500/20 outline-none"
+                                />
+                            </div>
+                            <div className="space-y-1">
+                                <label className="text-[10px] font-bold text-gray-400 uppercase">Icon Type</label>
+                                <div className="grid grid-cols-3 gap-2">
+                                    {['pdf', 'link', 'video'].map(type => (
+                                        <button
+                                            key={type}
+                                            onClick={() => dispatch({
+                                                type: 'UPDATE_ELEMENT',
+                                                payload: { id: selectedElement.id, metadata: { ...selectedElement.metadata, iconType: type } }
+                                            })}
+                                            className={cn(
+                                                "py-2 px-1 rounded-xl border text-[10px] font-bold uppercase transition-all",
+                                                (selectedElement.metadata?.iconType || 'pdf') === type
+                                                    ? "bg-orange-500 border-orange-500 text-white shadow-lg shadow-orange-500/20"
+                                                    : "bg-white border-gray-200 text-gray-400 hover:border-orange-300"
+                                            )}
+                                        >
+                                            {type}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                </div>
+                )}
+
+                {/* Comment specialized settings */}
+                {selectedElement.type === 'comment' && (
+                    <div className="space-y-4 p-4 bg-amber-50 rounded-xl border border-amber-100">
+                        <div className="flex items-center gap-2 text-amber-700 font-bold text-xs uppercase">
+                            <MessageSquare size={14} />
+                            <span>Discussion Settings</span>
+                        </div>
+                        <div>
+                            <label className="text-[10px] text-amber-400 font-bold uppercase block mb-1">Section Title</label>
+                            <input
+                                type="text"
+                                className="w-full text-sm border border-amber-200 rounded-lg p-2 bg-white outline-none focus:ring-2 focus:ring-amber-500"
+                                value={selectedElement.metadata?.title || 'Discussion'}
+                                onChange={(e) => dispatch({
+                                    type: 'UPDATE_ELEMENT',
+                                    payload: { id: selectedElement.id, metadata: { ...selectedElement.metadata, title: e.target.value } }
+                                })}
+                            />
+                        </div>
+                    </div>
+                )}
+
+                {/* List specialized settings */}
+                {selectedElement.type === 'list' && (
+                    <div className="space-y-4 p-4 bg-blue-50 rounded-xl border border-blue-100">
+                        <div className="flex items-center gap-2 text-blue-700 font-bold text-xs uppercase">
+                            <Plus size={14} />
+                            <span>List Content</span>
+                        </div>
+                        <p className="text-[10px] text-blue-600 mb-2">Each item should be separated by a comma.</p>
+                        <textarea
+                            className="w-full text-sm border border-blue-200 rounded-lg p-3 bg-white outline-none focus:ring-2 focus:ring-blue-500 h-32"
+                            value={selectedElement.content || ''}
+                            onChange={(e) => handleContentChange(e.target.value)}
+                            placeholder="Item 1, Item 2, Item 3..."
+                        />
+                    </div>
+                )}
+
+                {/* Video specialized settings */}
+                {selectedElement.type === 'video' && (
+                    <div className="space-y-4 p-4 bg-slate-50 rounded-xl border border-slate-200">
+                        <div className="flex items-center gap-2 text-slate-700 font-bold text-xs uppercase">
+                            <Clock size={14} />
+                            <span>Video Markers</span>
+                        </div>
+                        <div className="space-y-2">
+                            {(selectedElement.metadata?.markers || []).map((m: any, i: number) => (
+                                <div key={i} className="flex items-center gap-2 bg-white p-2 rounded border border-slate-200 text-xs text-slate-600">
+                                    <Clock size={12} className="text-slate-400" />
+                                    <span className="font-mono">{m.time}s</span>
+                                    <span className="flex-1 truncate">{m.label}</span>
+                                    <button
+                                        onClick={() => {
+                                            const newMarkers = selectedElement.metadata.markers.filter((_: any, idx: number) => idx !== i);
+                                            dispatch({ type: 'UPDATE_ELEMENT', payload: { id: selectedElement.id, metadata: { ...selectedElement.metadata, markers: newMarkers } } });
+                                        }}
+                                        className="text-red-400 hover:text-red-600"
+                                    >
+                                        <Trash2 size={12} />
+                                    </button>
+                                </div>
+                            ))}
+                        </div>
+                        <div className="flex gap-2">
+                            <input id="new-marker-time" type="text" placeholder="1:20" className="w-16 text-xs border rounded p-1" />
+                            <button
+                                onClick={() => {
+                                    const timeStr = (document.getElementById('new-marker-time') as HTMLInputElement).value;
+                                    const match = timeStr.match(/(\d+):(\d+)/);
+                                    const seconds = match ? parseInt(match[1]) * 60 + parseInt(match[2]) : parseInt(timeStr);
+                                    if (isNaN(seconds)) return alert('Invalid time format');
+
+                                    const newMarkers = [...(selectedElement.metadata?.markers || []), { time: seconds, label: 'Pause + Quiz' }];
+                                    dispatch({ type: 'UPDATE_ELEMENT', payload: { id: selectedElement.id, metadata: { ...selectedElement.metadata, markers: newMarkers } } });
+                                }}
+                                className="flex-1 bg-slate-800 text-white text-[10px] font-bold py-1 px-2 rounded hover:bg-slate-900 transition-colors"
+                            >
+                                Add Marker
+                            </button>
+                        </div>
+                    </div>
+                )}
 
                 <div className="pt-6 border-t border-gray-200">
                     <button
@@ -202,7 +371,6 @@ export const PropertiesPanel: React.FC = () => {
                         Delete Element
                     </button>
                 </div>
-
             </div>
         </div>
     );

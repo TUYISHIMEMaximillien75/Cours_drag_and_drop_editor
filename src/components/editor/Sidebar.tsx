@@ -1,6 +1,6 @@
 import React from 'react';
 import { DraggableSidebarItem } from './DraggableSidebarItem';
-import { Type, Image, Video, Layout, Star, List } from 'lucide-react';
+import { Type, Image, Video, Layout, Star, List, HelpCircle, Layers, FileText, MessageSquare } from 'lucide-react';
 
 export const Sidebar: React.FC = () => {
     return (
@@ -39,6 +39,29 @@ export const Sidebar: React.FC = () => {
                         type="list"
                         label="Icon List"
                         icon={<List size={18} className="text-blue-500" />}
+                    />
+                </div>
+                <div className="border-t border-gray-200 my-2 pt-2">
+                    <h3 className="text-xs font-semibold text-gray-400 mb-2 uppercase">Interactions</h3>
+                    <DraggableSidebarItem
+                        type="quiz"
+                        label="Quiz Block"
+                        icon={<HelpCircle size={18} className="text-purple-500" />}
+                    />
+                    <DraggableSidebarItem
+                        type="flashcard"
+                        label="Flashcard"
+                        icon={<Layers size={18} className="text-pink-500" />}
+                    />
+                    <DraggableSidebarItem
+                        type="resource"
+                        label="Resource"
+                        icon={<FileText size={18} className="text-orange-500" />}
+                    />
+                    <DraggableSidebarItem
+                        type="comment"
+                        label="Comment"
+                        icon={<MessageSquare size={18} className="text-teal-500" />}
                     />
                 </div>
             </div>
